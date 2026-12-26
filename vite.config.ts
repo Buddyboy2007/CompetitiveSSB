@@ -3,16 +3,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { writePages } from './pipeline/pages.ts';
 import { serveData } from './pipeline/serve.ts';
 
-/** GitHub Pages serves 404.html for addresses it has no file for, so a copy of the app there makes deep links work. */
+/** Gives every address its own file, so a direct link works on a host that only serves files, like GitHub Pages. */
 function deepLinks(): Plugin {
-  let outDir = 'dist';
+  let outDir: string, dataDir: string;
   return {
     name: 'deep-links',
     apply: 'build',
-    configResolved: (config) => void (outDir = path.resolve(config.root, config.build.outDir)),
-    closeBundle: () => fs.copyFileSync(path.join(outDir, 'index.html'), path.join(outDir, '404.html')),
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+      dataDir = path.join(config.publicDir, 'data');
+    },
+    closeBundle: () => console.log(`Pages written for ${writePages(outDir, dataDir)} addresses`),
   };
 }
 
